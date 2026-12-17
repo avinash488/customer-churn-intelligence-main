@@ -336,11 +336,11 @@ input[type="checkbox"] { accent-color:var(--teal); }
    Model card page headings: Plus Jakarta Sans bold, #111827, -0.02em; muted
    body subtitle (13.5px #6B7280, capped at 75ch). Used at the top of the
    Executive Overview tab so it shares the other tabs' page-heading structure. */
-.tab-head { margin:.25rem 0 .5rem; }
+.tab-head { margin:.2rem 0 .3rem; }
 .tab-head .t { margin:0; font-family:'Plus Jakarta Sans','Inter',sans-serif;
   font-size:26px; font-weight:700; color:#111827; letter-spacing:-0.02em; line-height:1.15; }
-.tab-head .d { margin:.35rem 0 0; font-size:13.5px; color:#6B7280; line-height:1.5;
-  max-width:75ch; }
+.tab-head .d { margin:.3rem 0 0; font-family:'Inter',sans-serif; font-size:13.5px;
+  color:#4B5563; line-height:1.5; max-width:80ch; }
 
 /* ============ TABS — clean text, white pill active, teal text/icon ============ */
 .stTabs [data-baseweb="tab-list"] {
@@ -383,7 +383,7 @@ section[data-testid="stMain"] [data-testid="stCaption"],
   font-size:12px !important; color:#71717A !important; line-height:1.45 !important; }
 
 /* ============ Section header — paired title+subtitle block, hairline below ============ */
-.sec { margin:1.75rem 0 1rem; }
+.sec { margin:1.2rem 0 1rem; }
 .sec .sec-hd { padding-bottom:.5rem; border-bottom:1px solid #E4E4E7; }
 .sec h3 { margin:0; font-size:15px; color:#111827; font-weight:600; line-height:1.2; letter-spacing:-0.02em; border:none; }
 .sec span { display:block; font-size:12.5px; color:#71717A; margin-top:.18rem; }
@@ -784,9 +784,8 @@ _NAV_GROUPS = [
     ("DECISIONING", ["Churn Prediction", "Explainable AI", "AI Retention Advisor",
                      "What-if", "Campaign"]),
     ("MODEL & DATA", ["Upload & Score", "Model Comparison", "Survival & Value",
-                      "Model Card"]),
+                      "Model Card", "Personas", "Reports", "Monitoring"]),
 ]
-
 
 def _nav_to(value: str) -> None:
     st.session_state["nav_page"] = value
@@ -1037,7 +1036,9 @@ if page == "Executive Overview":
         '<div class="tab-head">'
         '<div class="t">Executive Overview</div>'
         '<div class="d">High-level portfolio performance, churn risk distribution, '
-        'and revenue at risk across active customer segments.</div>'
+        'and monthly revenue at risk across active customer segments. '
+        'Use this view to spot high-exposure cohorts quickly and jump into '
+        'targeted retention actions.</div>'
         '</div>', unsafe_allow_html=True)
     section("Portfolio snapshot", "Active customers in the current filter")
     _churned = int(filtered["churn"].sum())
@@ -1088,7 +1089,9 @@ if page == "Customer Analytics":
         '<div class="tab-head">'
         '<div class="t">Customer Analytics</div>'
         '<div class="d">Deep-dive behavior, tenure patterns, service adoption, '
-        'and billing trends across customer cohorts.</div>'
+        'and billing trends across customer cohorts. '
+        'Compare how churn concentrates across contracts, payment methods, '
+        'and add-on services.</div>'
         '</div>', unsafe_allow_html=True)
     section("Distribution & segments", "How churn spreads across the base")
     c1, c2 = st.columns(2)
@@ -1176,12 +1179,64 @@ if page == "AI Retention Advisor":
         '</div>', unsafe_allow_html=True)
     customer_strip(chosen, facts)
     section("Recommendation", f"Personalised retention plan for {chosen}")
-    provider = get_provider()
-    use_llm = st.checkbox(
-        f"Use the LLM ({provider}) for this recommendation" if provider
-        else "LLM not configured (using the rule-based engine)",
-        value=False, disabled=provider is None)
-    rec = cached_recommendation(chosen, use_llm)
+    # Primary action: generate a fresh LLM retention plan via NVIDIA NIM. The
+    # Generate button is the only stButton in the main area on this tab, so the
+    # restyle below is safely local (download buttons use stDownloadButton;
+    # sidebar nav buttons live outside stMain). Default render = fast rule-based
+    # plan; the LLM result is cached per customer in session_state.
+    st.markdown(
+        '<style>'
+        'section[data-testid="stMain"] [data-testid="stButton"] > button {'
+        'background:#0F766E !important; border:1px solid #0F766E !important;'
+        'border-radius:8px !important; color:#FFFFFF !important;'
+        'font-weight:700 !important; font-family:Inter, sans-serif !important;'
+        'padding:.6rem 1.4rem !important; white-space:nowrap !important;'
+        'box-shadow:0 1px 3px rgba(15,118,110,.28) !important; transition:all .15s !important; }'
+        'section[data-testid="stMain"] [data-testid="stButton"] > button:hover {'
+        'background:#0D9488 !important; border-color:#0D9488 !important; }'
+        '</style>', unsafe_allow_html=True)
+    if st.button("Generate with LLM (NVIDIA NIM)", key="adv_gen_llm",
+                 use_container_width=False):
+        if not get_provider():
+            st.session_state[f"adv_llm_ok_{chosen}"] = False
+            st.session_state[f"adv_llm_rec_{chosen}"] = None
+            st.session_state[f"adv_llm_msg_{chosen}"] = (
+                "NVIDIA NIM is not configured (missing API key) — showing the rule-based plan.")
+        else:
+            try:
+                with st.spinner("Generating personalised retention plan..."):
+                    _llm_rec = cached_recommendation(chosen, True)
+                _ok = str(_llm_rec.get("source", "")) != "Rule-based fallback"
+                st.session_state[f"adv_llm_rec_{chosen}"] = _llm_rec if _ok else None
+                st.session_state[f"adv_llm_ok_{chosen}"] = _ok
+                st.session_state[f"adv_llm_msg_{chosen}"] = (
+                    "NVIDIA NIM generated a fresh retention plan." if _ok
+                    else "NVIDIA NIM could not complete the request — showing the rule-based plan.")
+            except Exception:
+                st.session_state[f"adv_llm_ok_{chosen}"] = False
+                st.session_state[f"adv_llm_rec_{chosen}"] = None
+                st.session_state[f"adv_llm_msg_{chosen}"] = (
+                    "NVIDIA NIM request failed — showing the rule-based plan.")
+    st.markdown(
+        '<div style="font-size:12px; color:#6B7280; margin:-.35rem 0 .85rem;">'
+        'Powered by NVIDIA NIM • Real-time generative advisory</div>',
+        unsafe_allow_html=True)
+    # Default = fast rule-based plan; swap in the cached LLM result if present.
+    _llm_rec = st.session_state.get(f"adv_llm_rec_{chosen}")
+    if _llm_rec is not None:
+        rec = _llm_rec
+        _badge = "NVIDIA NIM AI"
+        _notice = None
+    else:
+        rec = cached_recommendation(chosen, False)
+        _badge = "Rule-based fallback"
+        _notice = (st.session_state.get(f"adv_llm_msg_{chosen}")
+                   if st.session_state.get(f"adv_llm_ok_{chosen}") is False else None)
+    if _notice:
+        st.markdown(
+            f'<div style="font-size:12.5px; color:#6B7280; background:#F5F5F4;'
+            f'border:1px solid #E4E4E7; border-radius:8px; padding:.5rem .75rem;'
+            f'margin:.4rem 0 .85rem;">ℹ️ {_notice}</div>', unsafe_allow_html=True)
     # 1) Primary churn drivers (SHAP impact weights) + 2) Recommended retention offer
     _drv = facts["drivers_up"] or [{"description": "None above the impact threshold", "impact": 0.0}]
     _drv_html = "".join(
@@ -1192,7 +1247,7 @@ if page == "AI Retention Advisor":
         f'<div class="adv-block"><div class="h">Primary churn drivers</div>'
         f'<ul class="adv-drivers">{_drv_html}</ul></div>'
         f'<div class="adv-block adv-offer"><div class="h">Recommended retention offer '
-        f'<span class="pill-chip">{rec["source"]}</span> · priority {rec["priority"]}</div>'
+        f'<span class="pill-chip">{_badge}</span> · priority {rec["priority"]}</div>'
         f'<div class="t">{rec["suggested_action"]}</div>'
         f'<div class="d">{rec["recommendation"]}</div>'
         f'<div class="e">Expected: {rec["expected_objective"]}</div></div>'

@@ -1,0 +1,10 @@
+# Development and testing. Install with: python -m pip install -r requirements-dev.txt
+-r requirements.txt
+
+pytest
+httpx            # FastAPI's test client
+
+# Only needed to open or re-run the EDA notebook
+jupyter
+ipykernel
+seaborn

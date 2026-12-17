@@ -125,7 +125,7 @@ customer-churn-intelligence/
 ├── reports/               model evaluation, executive summary, figures
 ├── dashboard/             Streamlit app and one module per tab
 ├── api/                   FastAPI scoring service (schemas and endpoints)
-├── tests/                 pytest unit and integration tests (191)
+├── tests/                 pytest unit and integration tests (195)
 └── docs/                  architecture and screenshots
 ```
 
@@ -139,6 +139,7 @@ cd customer-churn-intelligence
 python -m venv venv
 .\venv\Scripts\Activate.ps1          # macOS/Linux: source venv/bin/activate
 python -m pip install -r requirements.txt
+# for development and tests: python -m pip install -r requirements-dev.txt
 ```
 
 ## Run the pipeline
@@ -155,7 +156,7 @@ python -m src.explainability         # SHAP values, scored customers, figures
 python -m src.ai_recommendations     # retention recommendations (works without an API key)
 python -m src.learning_curve         # does more data help? (optional)
 python -m src.experiment_log --show # history of tuning runs (every model_tuning run adds a record)
-python -m pytest -q                  # 191 tests
+python -m pytest -q                  # 195 tests
 python -m streamlit run dashboard/app.py
 ```
 
@@ -197,7 +198,7 @@ The image installs the pinned requirements, builds the SQLite database from the 
 
 ## Testing and CI
 
-191 tests cover feature engineering, business metrics, risk tiers, recommendation rules, upload validation, what-if options, the campaign simulator, the model card, subgroup metrics, model comparison, survival analysis, personas, report generation, the scoring API, drift detection, the experiment log, every dashboard page and integration checks on the real database and saved artifacts (for example, uploading the original dataset must reproduce the saved scores, and the simulator must reproduce the test-set results in `reports/model_evaluation.md`). A GitHub Actions workflow builds the database and runs them on every push, and a second job builds the Docker image, runs the tests inside it and checks that the dashboard and API containers start and score a customer.
+195 tests cover feature engineering, business metrics, risk tiers, recommendation rules, upload validation, what-if options, the campaign simulator, the model card, subgroup metrics, model comparison, survival analysis, personas, report generation, the scoring API, drift detection, the experiment log, every dashboard page, a check that requirements.txt covers every import, and integration checks on the real database and saved artifacts (for example, uploading the original dataset must reproduce the saved scores, and the simulator must reproduce the test-set results in `reports/model_evaluation.md`). A GitHub Actions workflow builds the database and runs them on every push, and a second job builds the Docker image, runs the tests inside it and checks that the dashboard and API containers start and score a customer.
 
 ## Retention recommendations and the optional LLM
 
