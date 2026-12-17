@@ -857,7 +857,7 @@ st.markdown(
     f'<div class="ws-sub">Predict who may leave, understand why, and act before revenue slips.</div>'
     f'</div>'
     f'<div class="ws-right">'
-    f'<div class="ws-meta">{meta["model_name"]} · θ {meta["threshold"]:.2f} · '
+    f'<div class="ws-meta">{meta["model_name"]} · threshold {meta["threshold"]:.2f} · '
     f'{len(filtered):,} / {len(data):,} selected</div>'
     f'<a class="ws-export" href="{_export_href}" download="churn_intelligence_report.csv">'
     f'{ICON_EXPORT}<span>Export Report</span></a>'
@@ -1047,7 +1047,8 @@ if page == "Executive Overview":
     _rev_at_risk = float(active["revenue_at_risk"].sum())
     _pct_base = 100 * len(filtered) / len(data)
     _high_risk_share = 100 * _high_risk / max(len(active), 1)
-    _avg_rev = _rev_at_risk / max(_high_risk, 1)
+    _high_rev = active.loc[active["risk_level"] == "High", "revenue_at_risk"]
+    _avg_rev = float(_high_rev.mean()) if len(_high_rev) else 0.0
     k = st.columns(5)
     kpi(k[0], "Total customers", f"{len(filtered):,}", "in current filter",
         "#0D9488", ICON_USERS, "#0F766E", insight=f"{_pct_base:.0f}% of full base")
