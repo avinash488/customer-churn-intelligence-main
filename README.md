@@ -1,6 +1,6 @@
 # AI-Powered Customer Churn Intelligence System
 
-![tests](https://github.com/<your-username>/customer-churn-intelligence/actions/workflows/tests.yml/badge.svg)
+![tests](https://github.com/sanjeetdwivedi21/customer-churn-intelligence/actions/workflows/tests.yml/badge.svg)
 
 **Live demo:** https://customer-churn-ai-analytics.streamlit.app/
 
@@ -87,7 +87,7 @@ Fifteen pages (chosen from the sidebar navigation), all reading saved model outp
 |---|---|
 | ![Analytics](docs/screenshots/02_analytics.png) | ![Explainable AI](docs/screenshots/04_explainable_ai.png) |
 | Customer analytics | Explainable AI (SHAP) |
-| ![Advisor](docs/screenshots/05_advisor.png) | ![Gain curve](docs/screenshots/01b_executive_gain_curve.png) |
+| ![Advisor](docs/screenshots/05_advisor.png) |
 | Retention advisor | Gain curve |
 
 ### Upload & Score
@@ -134,7 +134,7 @@ customer-churn-intelligence/
 Requires Python 3.12 (3.10 to 3.12 should also work).
 
 ```powershell
-git clone https://github.com/<your-username>/customer-churn-intelligence.git
+git clone : https://github.com/sanjeetdwivedi21/customer-churn-intelligence.git
 cd customer-churn-intelligence
 python -m venv venv
 .\venv\Scripts\Activate.ps1          # macOS/Linux: source venv/bin/activate
