@@ -88,7 +88,7 @@ Fifteen pages (chosen from the sidebar navigation), all reading saved model outp
 | ![Analytics](docs/screenshots/02_analytics.png) | ![Explainable AI](docs/screenshots/04_explainable_ai.png) |
 | Customer analytics | Explainable AI (SHAP) |
 | ![Advisor](docs/screenshots/05_advisor.png) |
-| Retention advisor | Gain curve |
+| Retention advisor |
 
 ### Upload & Score
 
