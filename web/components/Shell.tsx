@@ -1,4 +1,5 @@
 "use client";
+import { useCallback, useEffect, useState } from "react";
 import { downloadReport } from "@/lib/api";
 import { useApp } from "@/lib/state";
 import { Sidebar } from "./Sidebar";
@@ -47,10 +48,45 @@ function Body({ children }: { children: React.ReactNode }) {
   );
 }
 
+const WIDE = "(min-width: 1101px)";      // above this the sidebar sits beside the page; below it becomes a drawer
+
 export function Shell({ children }: { children: React.ReactNode }) {
+  // null until the first effect: CSS then opens the sidebar on wide screens and hides it on narrow ones.
+  const [nav, setNav] = useState<"open" | "closed" | null>(null);
+
+  useEffect(() => {
+    const query = window.matchMedia(WIDE);
+    const apply = () => setNav(query.matches ? (localStorage.getItem("churn_nav") === "closed" ? "closed" : "open") : "closed");
+    apply();
+    query.addEventListener("change", apply);           // snapping the window to half the screen lands here
+    return () => query.removeEventListener("change", apply);
+  }, []);
+
+  const open = nav !== "closed";
+  const toggle = () => {
+    const next = open ? "closed" : "open";
+    setNav(next);
+    if (window.matchMedia(WIDE).matches) localStorage.setItem("churn_nav", next);
+  };
+  const closeIfDrawer = useCallback(() => { if (!window.matchMedia(WIDE).matches) setNav("closed"); }, []);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && closeIfDrawer();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [closeIfDrawer]);
+
   return (
-    <div className="app">
-      <Sidebar />
+    <div className={`app${nav ? ` nav-${nav}` : ""}`}>
+      <button className="burger" onClick={toggle} aria-label={open ? "Hide navigation" : "Show navigation"}
+        aria-expanded={open} aria-controls="sidebar">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+          {open && nav ? <><line x1="6" y1="6" x2="18" y2="18" /><line x1="18" y1="6" x2="6" y2="18" /></>
+                       : <><line x1="4" y1="7" x2="20" y2="7" /><line x1="4" y1="12" x2="20" y2="12" /><line x1="4" y1="17" x2="20" y2="17" /></>}
+        </svg>
+      </button>
+      <div className="scrim" onClick={closeIfDrawer} aria-hidden />
+      <Sidebar onNavigate={closeIfDrawer} />
       <main className="main"><div className="block-container"><Body>{children}</Body></div></main>
     </div>
   );

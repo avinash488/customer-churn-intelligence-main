@@ -27,6 +27,27 @@ cd web && cp .env.example .env.local && npm install && npm run dev      # http:/
 
 The Dockerfile is the project's original, unchanged: its default build is still the Streamlit app.
 
+## Sign-in
+The API can require a login. It is switched on by setting these on the **API** host (Render), not on Vercel:
+
+| Variable | Meaning |
+|---|---|
+| `AUTH_USERS` | who may sign in, as `name:password` pairs separated by commas, e.g. `avinash:Pa55word!,client:Another-Pass1`. Avoid commas in passwords. If empty, sign-in is OFF and the API is open. |
+| `AUTH_SECRET` | a long random string that signs sessions. Set it, or everyone is signed out whenever the server restarts. |
+| `AUTH_TOKEN_HOURS` | how long a sign-in lasts (default 8) |
+
+Everything except `/health` and the login itself needs a valid session, including the API's own `/docs` and
+`/predict`, so nobody can skip the login screen by calling the API directly. Five wrong passwords for a name
+locks that name for five minutes. Passwords can also be stored hashed: run `python -m api.auth_hash alice`
+(plain Python, no packages) and put the `alice:pbkdf2_sha256$...` line it prints in `AUTH_USERS`.
+After changing these variables Render redeploys by itself. The dashboard shows the sign-in screen
+only when the API asks for it, so local development without `AUTH_USERS` needs no login.
+
+## Layout on small windows
+The sidebar can be hidden with the button at the top left. Below 1100 px (a half-screen window, a tablet or a
+phone) it hides by itself and opens as a drawer. The page lays out by the room it actually has, so tiles and
+charts reflow and text sizes scale with the available width.
+
 ## AI Retention Advisor and the LLM key
 The page shows the rule-based plan by default and works with no key at all. The **Generate with LLM**
 button asks a model for a plan, and it runs on the API server, so the key is never sent to the browser.

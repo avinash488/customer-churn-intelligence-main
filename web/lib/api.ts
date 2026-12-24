@@ -31,12 +31,21 @@ export class ApiError extends Error {
   constructor(public status: number, public detail: string) { super(detail); }
 }
 
+// The signed-in user's token. Every request adds it; a 401 while signed in means the session ended.
+let authToken: string | null = null;
+let onSessionEnded: (() => void) | null = null;
+export function setAuth(token: string | null, sessionEnded?: () => void) {
+  authToken = token;
+  if (sessionEnded) onSessionEnded = sessionEnded;
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const isForm = init?.body instanceof FormData;
-  const res = await fetch(`${API_URL}${path}`, {
-    ...init, headers: isForm ? (init?.headers ?? {}) : { "Content-Type": "application/json", ...(init?.headers ?? {}) },
-  });
+  const headers: Record<string, string> = { ...(isForm ? {} : { "Content-Type": "application/json" }), ...((init?.headers as Record<string, string>) ?? {}) };
+  if (authToken) headers.Authorization = `Bearer ${authToken}`;
+  const res = await fetch(`${API_URL}${path}`, { ...init, headers });
   if (!res.ok) {
+    if (res.status === 401 && authToken) onSessionEnded?.();
     let detail = `${res.status} ${res.statusText}`;
     try { const body = await res.json(); if (typeof body.detail === "string") detail = body.detail; } catch { /* not JSON */ }
     throw new ApiError(res.status, detail);
@@ -215,3 +224,9 @@ export async function downloadSample() {
   a.href = url; a.download = "sample_customers.csv"; a.click();
   URL.revokeObjectURL(url);
 }
+
+// ---- Sign-in ----
+export const getAuthStatus = (s?: AbortSignal) => json<{ required: boolean }>("/auth/status", undefined, s);
+export const signIn = (username: string, password: string) =>
+  json<{ token: string; user: string; expires_in: number }>("/auth/login", { username, password });
+export const whoAmI = (s?: AbortSignal) => json<{ user: string }>("/auth/me", undefined, s);
